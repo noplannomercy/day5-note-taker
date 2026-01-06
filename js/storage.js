@@ -3,7 +3,8 @@
 const STORAGE_KEYS = {
   NOTES: 'notetaker_notes',
   SETTINGS: 'notetaker_settings',
-  BACKUP: 'notetaker_backup'
+  BACKUP: 'notetaker_backup',
+  TAG_COLORS: 'notetaker_tag_colors'
 };
 
 const DEFAULT_SETTINGS = {
@@ -174,6 +175,35 @@ function clearAllData() {
   }
 }
 
+// Save tag colors
+function saveTagColors(colors) {
+  if (!isStorageAvailable()) return false;
+
+  try {
+    localStorage.setItem(STORAGE_KEYS.TAG_COLORS, JSON.stringify(colors));
+    return true;
+  } catch (e) {
+    console.error('Failed to save tag colors:', e);
+    return false;
+  }
+}
+
+// Load tag colors
+function loadTagColors() {
+  if (!isStorageAvailable()) return {};
+
+  try {
+    const data = localStorage.getItem(STORAGE_KEYS.TAG_COLORS);
+    if (!data) return {};
+
+    const colors = JSON.parse(data);
+    return typeof colors === 'object' && colors !== null ? colors : {};
+  } catch (e) {
+    console.error('Failed to load tag colors:', e);
+    return {};
+  }
+}
+
 // Test suite
 const StorageTests = {
   testIsStorageAvailable: () => {
@@ -241,5 +271,7 @@ export {
   loadSettings,
   exportToJSON,
   importFromJSON,
-  clearAllData
+  clearAllData,
+  saveTagColors,
+  loadTagColors
 };

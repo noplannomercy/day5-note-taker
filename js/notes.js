@@ -262,6 +262,33 @@ const NotesTests = {
     console.log('testTagLimit: PASS');
   },
 
+  testTagXssPrevention: () => {
+    // Test 1: Script tag in tag
+    const tag1 = parseTags('<script>alert("xss")</script>');
+    console.assert(!tag1.some(t => t.includes('<script>')), 'Script tags should be removed');
+    console.assert(!tag1.some(t => t.includes('script')), 'Script word should be normalized');
+
+    // Test 2: Event handler in tag
+    const tag2 = parseTags('work<img src=x onerror=alert(1)>');
+    console.assert(!tag2.some(t => t.includes('onerror')), 'Event handlers should be removed');
+
+    // Test 3: Long malicious tag (truncation)
+    const longTag = 'a'.repeat(50) + '<script>alert(1)</script>';
+    const tag3 = parseTags(longTag);
+    console.assert(tag3[0].length <= 20, 'Tags should be truncated to 20 chars');
+    console.assert(!tag3[0].includes('<'), 'HTML should not survive truncation');
+
+    console.log('testTagXssPrevention: PASS');
+  },
+
+  testSpecialCharacters: () => {
+    const tags = parseTags('tag&with<special>chars"and\'quotes');
+    console.assert(Array.isArray(tags), 'Should handle special chars');
+    // Tags are normalized (lowercased, trimmed, truncated)
+    console.assert(tags.length > 0, 'Should parse at least one tag');
+    console.log('testSpecialCharacters: PASS');
+  },
+
   runAll: function() {
     console.log('--- NotesTests ---');
     initNotes(); // Initialize first
@@ -272,6 +299,8 @@ const NotesTests = {
     this.testParseTags();
     this.testNormalizeTags();
     this.testTagLimit();
+    this.testTagXssPrevention();
+    this.testSpecialCharacters();
     console.log('--- NotesTests Complete ---');
   }
 };
