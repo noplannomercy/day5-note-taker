@@ -1,0 +1,474 @@
+# Note Taker with Tags - Implementation Plan
+
+## Overview
+- **Total Phases:** 5
+- **Approach:** TDD (Tests First)
+- **Security:** XSS prevention in every phase
+
+---
+
+## Phase 1: Basic Notes (12 min) ✓ COMPLETED
+
+### Setup
+- [x] Create `index.html` with Tailwind CSS CDN
+- [x] Create `js/` folder structure
+- [x] Add marked.js and DOMPurify CDN links
+- [x] Create empty module files (app.js, notes.js, markdown.js, search.js, storage.js)
+
+### HTML Structure
+- [x] Header with app title
+- [x] Left sidebar (30%): note form, search, notes list
+- [x] Right main area (70%): note detail view
+- [x] Dark mode styling (bg-gray-900, text-white)
+- [x] Mobile responsive (flex-col on mobile)
+
+### storage.js - LocalStorage Layer
+- [x] `isStorageAvailable()` - feature detection
+- [x] `saveNotes(notes)` - persist with try/catch
+- [x] `loadNotes()` - retrieve with fallback to []
+- [x] `saveSettings(settings)` - user preferences
+- [x] `loadSettings()` - with defaults
+- [x] Handle quota exceeded error
+- [x] `getStorageUsage()` - 용량 모니터링
+- [x] 80% 초과 시 경고 표시
+
+```javascript
+// 용량 체크 함수
+function getStorageUsage() {
+  const used = new Blob([JSON.stringify(localStorage)]).size;
+  const max = 5 * 1024 * 1024; // 5MB
+  return { used, max, percent: (used/max)*100 };
+}
+```
+
+### notes.js - CRUD Operations
+- [x] `generateId()` - UUID generation
+- [x] `createNote(title, content, tags)` - returns note object
+- [x] `updateNote(id, changes)` - merge changes
+- [x] `deleteNote(id)` - remove from array
+- [x] `getNote(id)` - find by ID
+- [x] `getAllNotes()` - sorted by updated desc
+- [x] Tag functions (parseTags, normalizeTags, getAllTags, getTagCounts)
+- [x] `pinNote()`, `duplicateNote()`, `renameTag()` (bonus features)
+
+### app.js - UI Integration
+- [x] Load notes on DOMContentLoaded
+- [x] Render notes list
+- [x] Handle note selection (click)
+- [x] Display note in detail view
+- [x] Handle create note form submit
+- [x] Handle delete with confirmation (modal)
+- [x] Storage usage indicator (color-coded)
+- [x] Pin button, Edit/Preview toggle
+
+### Test: Phase 1
+```
+StorageTests.runAll()
+NotesTests.runAll()
+```
+- [x] Create note → appears in list
+- [x] Select note → shows in detail view
+- [x] Delete note → removed from list
+- [x] Refresh page → notes persist
+- [x] LocalStorage quota error → graceful handling
+- [x] Empty state → "No notes yet" message
+
+---
+
+## Phase 2: Markdown Rendering (10 min)
+
+### markdown.js - Safe Rendering
+- [ ] `renderMarkdown(content)` - marked.parse + DOMPurify
+- [ ] `sanitize(html)` - DOMPurify wrapper
+- [ ] Configure marked options (breaks, gfm, headerIds)
+
+### Marked 설정 (REQUIRED)
+```javascript
+// marked 옵션 설정
+marked.setOptions({
+  breaks: true,      // 줄바꿈 인식
+  gfm: true,         // GitHub Flavored Markdown
+  headerIds: false,  // XSS 방지 (id 속성 제거)
+  mangle: false      // 이메일 난독화 비활성화
+});
+```
+
+### XSS Prevention (CRITICAL)
+```javascript
+// ALWAYS use this pattern
+function renderMarkdown(content) {
+  const html = marked.parse(content || '');
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ['h1','h2','h3','h4','h5','h6','p','ul','ol','li',
+                   'a','strong','em','code','pre','blockquote',
+                   'table','tr','td','th','mark','br','hr'],
+    ALLOWED_ATTR: ['href', 'target', 'rel']
+  });
+}
+```
+
+### UI Integration
+- [ ] Raw/Preview toggle button
+- [ ] Preview mode: render markdown
+- [ ] Edit mode: show textarea
+- [ ] Live preview while typing (debounced)
+
+### Test: Phase 2 - Security
+```
+MarkdownTests.runAll()
+```
+- [ ] `# Header` → renders as `<h1>`
+- [ ] `**bold**` → renders as `<strong>`
+- [ ] `- list` → renders as `<ul><li>`
+- [ ] ``` `code` ``` → renders as `<code>`
+- [ ] **XSS BLOCKED:** `<script>alert('xss')</script>` → removed
+- [ ] **XSS BLOCKED:** `<img src=x onerror=alert(1)>` → src removed
+- [ ] **XSS BLOCKED:** `<a href="javascript:alert(1)">` → href removed
+- [ ] **XSS BLOCKED:** `<div onclick="alert(1)">` → onclick removed
+- [ ] Links work: `[text](https://example.com)` → safe link
+
+---
+
+## Phase 3: Tag System (10 min)
+
+### Tag Functions in notes.js
+- [ ] `parseTags(input)` - "work meeting" → ["work", "meeting"]
+- [ ] `normalizeTags(tags)` - lowercase, trim, dedupe
+- [ ] `validateTags(tags)` - max 10, no empty, max 20자
+- [ ] `getAllTags(notes)` - unique tags from all notes
+- [ ] `getTagCounts(notes)` - { tag: count }
+- [ ] `renameTag(notes, oldName, newName)` - bulk update
+- [ ] Unicode/이모지 태그 지원
+
+### Tag Input UI
+- [ ] Tag input field in note form
+- [ ] Auto-parse on space or comma
+- [ ] Display tags as pills/chips
+- [ ] Remove tag button (x)
+- [ ] Tag autocomplete from existing tags
+
+### Tag Filter UI
+- [ ] Display all tags as filter buttons
+- [ ] Show note count per tag
+- [ ] Click tag → filter notes
+- [ ] Multiple tag selection (AND logic)
+- [ ] Clear filter button
+
+### Test: Phase 3
+```
+TagTests.runAll()
+```
+- [ ] Input "work meeting" → tags: ["work", "meeting"]
+- [ ] Input "#work #meeting" → tags: ["work", "meeting"]
+- [ ] Input "WORK Work work" → tags: ["work"] (dedupe + lowercase)
+- [ ] Input with spaces " work " → tags: ["work"] (trim)
+- [ ] 11 tags → error (max 10)
+- [ ] Click tag filter → shows only matching notes
+- [ ] Multiple tag filter → AND logic works
+- [ ] Tag counts display correctly
+
+---
+
+## Phase 4: Search & Filter (8 min)
+
+### search.js - Search Engine
+- [ ] `searchNotes(notes, query, tags)` - combined search
+- [ ] `filterByText(notes, query)` - title + content
+- [ ] `filterByTags(notes, tags)` - tag matching
+- [ ] `escapeRegex(str)` - 정규식 특수문자 escape
+- [ ] `escapeHtml(str)` - HTML 특수문자 escape (XSS 방지)
+- [ ] `highlightMatches(text, query)` - wrap matches in `<mark>` (SAFE)
+- [ ] `sortNotes(notes, sortBy)` - created/updated/title
+
+### highlightMatches XSS 방지 (CRITICAL)
+```javascript
+// 위험: query가 <script>면 XSS
+// text.replace(query, `<mark>${query}</mark>`)
+
+// 안전: escape 후 사용
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, m =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function highlightMatches(text, query) {
+  if (!query) return escapeHtml(text);
+  const escaped = escapeRegex(query);
+  const regex = new RegExp(`(${escaped})`, 'gi');
+  return escapeHtml(text).replace(regex, '<mark>$1</mark>');
+}
+```
+
+### Search UI
+- [ ] Search input with icon
+- [ ] Real-time search (debounced 300ms)
+- [ ] Show match count
+- [ ] Highlight search terms in results
+- [ ] Clear search button
+- [ ] Sort dropdown (created, updated, title)
+
+### Filter Integration
+- [ ] Combine search + tag filter
+- [ ] Show active filters
+- [ ] Pinned notes filter toggle
+- [ ] Empty results message
+
+### Test: Phase 4 - Performance
+```
+SearchTests.runAll()
+```
+- [ ] Search "meeting" → finds in title
+- [ ] Search "agenda" → finds in content
+- [ ] Search "MEETING" → case-insensitive match
+- [ ] Search + tag filter → combined results
+- [ ] Empty search → shows all notes
+- [ ] Clear search → resets results
+- [ ] **PERFORMANCE:** 100 notes search < 100ms
+- [ ] **PERFORMANCE:** Typing doesn't lag
+
+### Performance Test Script
+```javascript
+// Generate 100 test notes
+function generateTestNotes(count) {
+  const notes = [];
+  for (let i = 0; i < count; i++) {
+    notes.push({
+      id: `test-${i}`,
+      title: `Test Note ${i}`,
+      content: `Content for note ${i} with random text ${Math.random()}`,
+      tags: ['test', `tag${i % 10}`],
+      created: new Date().toISOString(),
+      updated: new Date().toISOString(),
+      isPinned: i % 20 === 0
+    });
+  }
+  return notes;
+}
+
+// Test search performance
+function testSearchPerformance() {
+  const notes = generateTestNotes(100);
+  const start = performance.now();
+  searchNotes(notes, 'random', []);
+  const end = performance.now();
+  console.log(`Search time: ${end - start}ms`);
+  console.assert(end - start < 100, 'Search should be < 100ms');
+}
+```
+
+---
+
+## Phase 5: Advanced Features (10 min)
+
+### Auto-save with Debounce
+- [ ] `debounce(fn, delay)` utility function
+- [ ] Auto-save on content change (1s debounce)
+- [ ] Auto-save on blur (immediate)
+- [ ] Save status indicator ("Saving...", "Saved")
+- [ ] Prevent save during rapid typing
+- [ ] `beforeunload` 이벤트에서 즉시 저장
+- [ ] `visibilitychange` 이벤트에서 저장 (탭 전환 시)
+- [ ] Debounce timer cleanup
+
+### 페이지 이탈 시 저장 (REQUIRED)
+```javascript
+// 브라우저 닫기/새로고침 시 저장
+window.addEventListener('beforeunload', () => {
+  if (hasUnsavedChanges) saveImmediately();
+});
+
+// 탭 전환 시 저장
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && hasUnsavedChanges) saveImmediately();
+});
+```
+
+### Pin Notes
+- [ ] `pinNote(id)` - toggle isPinned
+- [ ] Pinned notes appear first
+- [ ] Pin icon in note list
+- [ ] Pin button in detail view
+
+### Export/Import
+- [ ] `exportToJSON()` - all notes + metadata
+- [ ] `exportToMarkdown()` - formatted markdown file
+- [ ] `importFromJSON(data)` - restore backup
+- [ ] Download file trigger
+- [ ] Import file picker
+
+### Keyboard Shortcuts
+- [ ] `Ctrl+N` - new note (focus title)
+- [ ] `Ctrl+F` - focus search
+- [ ] `Ctrl+S` - manual save
+- [ ] `Ctrl+E` - toggle edit mode
+- [ ] `Ctrl+P` - toggle preview
+- [ ] `Esc` - clear search / close modal
+- [ ] `↑/↓` - navigate notes list
+- [ ] `Enter` - open selected note
+- [ ] `Del` - delete note (with confirm)
+
+### Dark Mode
+- [ ] Dark theme as default
+- [ ] Consistent color scheme
+- [ ] Proper contrast for accessibility
+
+### 동시 탭 동기화
+- [ ] `storage` 이벤트 리스너 추가
+- [ ] 다른 탭에서 변경 시 자동 새로고침
+
+```javascript
+// 다른 탭에서 변경 감지
+window.addEventListener('storage', (e) => {
+  if (e.key === 'notes') reloadNotes();
+});
+```
+
+### Test: Phase 5
+```
+AdvancedTests.runAll()
+```
+- [ ] Type rapidly → no lag, saves after 1s pause
+- [ ] Blur input → saves immediately
+- [ ] Save indicator shows "Saving..." then "Saved"
+- [ ] Pin note → moves to top
+- [ ] Export JSON → valid JSON file downloads
+- [ ] Import JSON → notes restored
+- [ ] Import 중복 ID → 새 ID 생성
+- [ ] All keyboard shortcuts work
+- [ ] Dark mode renders correctly
+- [ ] beforeunload → 저장됨
+- [ ] visibilitychange → 저장됨
+- [ ] 동시 탭 편집 → 동기화
+
+---
+
+## Security Checklist (Run Before Every Commit)
+
+### XSS Prevention
+- [ ] `<script>alert('xss')</script>` → BLOCKED
+- [ ] `<img src=x onerror=alert(1)>` → BLOCKED
+- [ ] `<svg onload=alert(1)>` → BLOCKED
+- [ ] `<a href="javascript:alert(1)">` → BLOCKED
+- [ ] `<div onclick="alert(1)">` → BLOCKED
+- [ ] `<iframe src="javascript:alert(1)">` → BLOCKED
+
+### Input Validation
+- [ ] Tags normalized (lowercase, trim)
+- [ ] No duplicate tags
+- [ ] Max 10 tags per note
+- [ ] Empty title/content handled
+
+### Storage Security
+- [ ] No sensitive data in LocalStorage
+- [ ] Quota exceeded handled gracefully
+- [ ] Corrupted data recovery
+
+---
+
+## Performance Checklist
+
+### With 100+ Notes
+- [ ] Initial load < 500ms
+- [ ] Search response < 100ms
+- [ ] No UI lag while typing
+- [ ] Smooth scrolling in notes list
+- [ ] Auto-save doesn't block UI
+
+### Memory
+- [ ] No memory leaks on note switching
+- [ ] Debounce timers cleaned up
+- [ ] Event listeners properly removed
+
+---
+
+## Final Verification
+
+### Functional Requirements
+- [ ] Create, read, update, delete notes ✓
+- [ ] Tags work (add, filter, manage) ✓
+- [ ] Markdown renders correctly ✓
+- [ ] Search finds all matches ✓
+- [ ] Export works (JSON + Markdown) ✓
+- [ ] Auto-save works ✓
+- [ ] Keyboard shortcuts work ✓
+
+### Non-Functional Requirements
+- [ ] No XSS vulnerabilities ✓
+- [ ] Smooth with 100+ notes ✓
+- [ ] Auto-save doesn't lag typing ✓
+- [ ] Search returns in < 100ms ✓
+- [ ] Mobile responsive ✓
+- [ ] Dark mode works ✓
+
+---
+
+## Edge Case Tests (추가됨)
+
+### 엣지케이스 테이블
+| 케이스 | 테스트 | 해결책 |
+|--------|--------|--------|
+| 동시 탭 편집 | 2개 탭에서 같은 노트 수정 | `storage` 이벤트로 동기화 |
+| 브라우저 크래시 | 강제 종료 후 재시작 | backup key 저장 |
+| 매우 긴 태그 | 100자 태그 입력 | 20자 제한 |
+| 이모지 태그 | 😀📝 태그 입력 | 허용 (정규화) |
+| 빈 제목 | 제목 없이 저장 | "Untitled" 기본값 |
+| 검색 특수문자 | `[`, `*`, `(` 검색 | escapeRegex 적용 |
+| 10,000자 노트 | 매우 긴 콘텐츠 | 정상 저장/로드 확인 |
+| 마크다운 테이블 100행 | 큰 테이블 렌더링 | 성능 확인 |
+
+### 추가 테스트 코드
+```javascript
+// 엣지케이스 테스트
+const EdgeCaseTests = {
+  testLongContent: () => {
+    const content = 'x'.repeat(10000);
+    const note = createNote('Long Note', content, []);
+    console.assert(note.content.length === 10000);
+  },
+
+  testEmojiTags: () => {
+    const tags = parseTags('😀 📝 work');
+    console.assert(tags.includes('😀'));
+  },
+
+  testSpecialCharSearch: () => {
+    const result = highlightMatches('test [bracket]', '[bracket]');
+    console.assert(result.includes('<mark>'));
+  },
+
+  testEmptyTitle: () => {
+    const note = createNote('', 'content', []);
+    console.assert(note.title === 'Untitled');
+  },
+
+  runAll: function() {
+    this.testLongContent();
+    this.testEmojiTags();
+    this.testSpecialCharSearch();
+    this.testEmptyTitle();
+    console.log('EdgeCaseTests: All passed');
+  }
+};
+```
+
+---
+
+## Test Suites Summary
+
+```javascript
+// Run all tests in browser console
+StorageTests.runAll();   // Phase 1
+NotesTests.runAll();     // Phase 1
+MarkdownTests.runAll();  // Phase 2 (XSS critical)
+TagTests.runAll();       // Phase 3
+SearchTests.runAll();    // Phase 4
+AdvancedTests.runAll();  // Phase 5
+EdgeCaseTests.runAll();  // Edge cases (추가됨)
+
+// Performance test
+testSearchPerformance(); // Should be < 100ms
+```
