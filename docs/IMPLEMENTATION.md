@@ -75,12 +75,12 @@ NotesTests.runAll()
 
 ---
 
-## Phase 2: Markdown Rendering (10 min)
+## Phase 2: Markdown Rendering (10 min) ✓ COMPLETED
 
 ### markdown.js - Safe Rendering
-- [ ] `renderMarkdown(content)` - marked.parse + DOMPurify
-- [ ] `sanitize(html)` - DOMPurify wrapper
-- [ ] Configure marked options (breaks, gfm, headerIds)
+- [x] `renderMarkdown(content)` - marked.parse + DOMPurify
+- [x] `sanitize(html)` - DOMPurify wrapper
+- [x] Configure marked options (breaks, gfm, headerIds)
 
 ### Marked 설정 (REQUIRED)
 ```javascript
@@ -108,24 +108,25 @@ function renderMarkdown(content) {
 ```
 
 ### UI Integration
-- [ ] Raw/Preview toggle button
-- [ ] Preview mode: render markdown
-- [ ] Edit mode: show textarea
-- [ ] Live preview while typing (debounced)
+- [x] Raw/Preview toggle button (from Phase 1)
+- [x] Preview mode: render markdown
+- [x] Edit mode: show textarea
+- [x] Live preview (instant update on edit)
 
 ### Test: Phase 2 - Security
 ```
 MarkdownTests.runAll()
 ```
-- [ ] `# Header` → renders as `<h1>`
-- [ ] `**bold**` → renders as `<strong>`
-- [ ] `- list` → renders as `<ul><li>`
-- [ ] ``` `code` ``` → renders as `<code>`
-- [ ] **XSS BLOCKED:** `<script>alert('xss')</script>` → removed
-- [ ] **XSS BLOCKED:** `<img src=x onerror=alert(1)>` → src removed
-- [ ] **XSS BLOCKED:** `<a href="javascript:alert(1)">` → href removed
-- [ ] **XSS BLOCKED:** `<div onclick="alert(1)">` → onclick removed
-- [ ] Links work: `[text](https://example.com)` → safe link
+- [x] `# Header` → renders as `<h1>`
+- [x] `**bold**` → renders as `<strong>`
+- [x] `- list` → renders as `<ul><li>`
+- [x] ``` `code` ``` → renders as `<code>`
+- [x] **XSS BLOCKED:** `<script>alert('xss')</script>` → removed
+- [x] **XSS BLOCKED:** `<img src=x onerror=alert(1)>` → onerror removed
+- [x] **XSS BLOCKED:** `<a href="javascript:alert(1)">` → javascript: removed
+- [x] **XSS BLOCKED:** `<div onclick="alert(1)">` → onclick removed
+- [x] **XSS BLOCKED:** `<iframe>`, `<svg onload>`, `data:` URIs → all blocked
+- [x] Links work: `[text](https://example.com)` → safe link
 
 ---
 

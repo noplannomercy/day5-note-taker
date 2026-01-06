@@ -97,3 +97,23 @@ NEVER:
 - **escapeHtml()**: `&<>"'` 특수문자 escape
 - **innerHTML 전**: 항상 escape 먼저 (DOMPurify는 Phase 2)
 - **User input**: title, content, tags 모두 escape 필요
+
+## Phase 2 패턴 (Markdown + XSS)
+
+### DOMPurify 설정
+- **ALLOWED_TAGS**: Whitelist 방식 (명시적으로 허용된 태그만)
+- **ALLOWED_ATTR**: `href`, `target`, `rel`만 허용
+- **ALLOW_DATA_ATTR: false**: data-* 속성 차단
+- **ALLOW_UNKNOWN_PROTOCOLS: false**: javascript:, data: 차단
+
+### marked.js 설정
+- **breaks: true**: 줄바꿈을 `<br>`로 변환
+- **gfm: true**: GitHub Flavored Markdown
+- **headerIds: false**: ID 속성 생성 안 함 (XSS 방지)
+- **mangle: false**: 이메일 난독화 비활성화
+
+### XSS 방어 전략
+- **2단계 방어**: marked.parse() → DOMPurify.sanitize()
+- **Try-catch**: 파싱 실패 시 escapeHtml로 폴백
+- **Test-driven**: 7가지 XSS 벡터 자동 테스트
+  - `<script>`, `onerror`, `onclick`, `javascript:`, `data:`, `<iframe>`, `<svg onload>`
