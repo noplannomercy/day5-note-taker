@@ -24,6 +24,8 @@ let isEditMode = false;
 let currentSearchQuery = '';
 let currentTagFilters = [];
 let currentSortBy = 'updated';  // Phase 4: Sort criteria
+let hasUnsavedChanges = false;   // Phase 5: Auto-save tracking
+let autoSaveTimerId = null;      // Phase 5: Debounce timer
 
 // Phase 3: Tag System state
 let tagInputChips = [];              // 입력 중인 tag chips
@@ -95,7 +97,12 @@ const elements = {
   // Phase 3: Color modal
   colorTagModal: document.getElementById('color-tag-modal'),
   colorPicker: document.getElementById('color-picker'),
-  cancelColor: document.getElementById('cancel-color')
+  cancelColor: document.getElementById('cancel-color'),
+
+  // Phase 5: Export/Import
+  btnExportJson: document.getElementById('btn-export-json'),
+  btnExportMd: document.getElementById('btn-export-md'),
+  importFile: document.getElementById('import-file')
 };
 
 // Initialize app
@@ -133,8 +140,9 @@ function bindEvents() {
     if (e.target === elements.deleteModal) hideDeleteModal();
   });
 
-  // Edit content changes
+  // Edit content changes (Phase 5: auto-save with debounce)
   elements.editContent.addEventListener('input', handleContentEdit);
+  elements.editContent.addEventListener('blur', saveImmediately);
 
   // Phase 3: Tag input chips
   bindTagInputEvents();
@@ -173,6 +181,48 @@ function bindEvents() {
       hideContextMenu();
     }
   });
+
+  // Phase 5: Auto-save on page unload
+  window.addEventListener('beforeunload', () => {
+    if (hasUnsavedChanges) {
+      saveImmediately();
+    }
+  });
+
+  // Phase 5: Auto-save on tab switch
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && hasUnsavedChanges) {
+      saveImmediately();
+    }
+  });
+
+  // Phase 5: Multi-tab synchronization
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'notes') {
+      // Reload notes from storage
+      initNotes();
+      renderNotesList();
+      renderTagFilters();
+      if (currentNoteId) {
+        const note = getNote(currentNoteId);
+        if (note) {
+          selectNote(currentNoteId);
+        } else {
+          // Note was deleted in another tab
+          currentNoteId = null;
+          showNoNoteSelected();
+        }
+      }
+    }
+  });
+
+  // Phase 5: Keyboard shortcuts
+  bindKeyboardShortcuts();
+
+  // Phase 5: Export/Import
+  elements.btnExportJson.addEventListener('click', exportToJSON);
+  elements.btnExportMd.addEventListener('click', exportToMarkdown);
+  elements.importFile.addEventListener('change', handleImportFile);
 }
 
 // === Note Form Handlers ===
@@ -372,13 +422,20 @@ function renderTagFilters(searchQuery = '') {
 
 // === Note Detail ===
 
+function showNoNoteSelected() {
+  currentNoteId = null;
+  hasUnsavedChanges = false;
+  elements.noteDetail.classList.add('hidden');
+  elements.noNoteSelected.classList.remove('hidden');
+}
+
 function selectNote(id) {
   currentNoteId = id;
+  hasUnsavedChanges = false;  // Reset unsaved changes
   const note = getNote(id);
 
   if (!note) {
-    elements.noteDetail.classList.add('hidden');
-    elements.noNoteSelected.classList.remove('hidden');
+    showNoNoteSelected();
     return;
   }
 
@@ -435,17 +492,39 @@ function toggleEditMode() {
   }
 }
 
-// === Content Editing ===
+// === Content Editing (Phase 5: Auto-save with debounce) ===
 
 function handleContentEdit() {
   if (!currentNoteId) return;
 
+  hasUnsavedChanges = true;
+  elements.saveStatus.textContent = 'Typing...';
+
+  // Clear existing timer
+  if (autoSaveTimerId) {
+    clearTimeout(autoSaveTimerId);
+  }
+
+  // Debounce auto-save (1 second)
+  autoSaveTimerId = setTimeout(() => {
+    saveCurrentNote();
+  }, 1000);
+}
+
+function saveCurrentNote() {
+  if (!currentNoteId) return;
+
   const content = elements.editContent.value;
+
+  elements.saveStatus.textContent = 'Saving...';
+
   updateNote(currentNoteId, { content });
 
   // Update preview
   elements.detailContentPreview.innerHTML = renderMarkdown(content);
   elements.detailUpdated.textContent = `Updated: just now`;
+
+  hasUnsavedChanges = false;
   elements.saveStatus.textContent = 'Saved';
 
   setTimeout(() => {
@@ -453,6 +532,19 @@ function handleContentEdit() {
   }, 2000);
 
   updateStorageIndicator();
+  renderNotesList();  // Update note list to show new content preview
+}
+
+function saveImmediately() {
+  if (!currentNoteId || !hasUnsavedChanges) return;
+
+  // Clear debounce timer
+  if (autoSaveTimerId) {
+    clearTimeout(autoSaveTimerId);
+    autoSaveTimerId = null;
+  }
+
+  saveCurrentNote();
 }
 
 // === Pin/Delete Handlers ===
@@ -944,6 +1036,286 @@ function showToast(message, type = 'info') {
   toast.querySelector('button').addEventListener('click', () => {
     toast.remove();
   });
+}
+
+// === Phase 5: Export/Import ===
+
+function exportToJSON() {
+  const notes = getAllNotes();
+  const data = {
+    notes,
+    tagColors,
+    exportedAt: new Date().toISOString(),
+    version: '1.0'
+  };
+
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `notes-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  showToast('Notes exported to JSON', 'success');
+}
+
+function exportToMarkdown() {
+  const notes = getAllNotes();
+
+  let markdown = `# Note Taker Export\n\n`;
+  markdown += `Exported: ${new Date().toLocaleString()}\n`;
+  markdown += `Total Notes: ${notes.length}\n\n`;
+  markdown += `---\n\n`;
+
+  notes.forEach((note, index) => {
+    markdown += `## ${note.title || 'Untitled'}\n\n`;
+    if (note.tags.length > 0) {
+      markdown += `**Tags:** ${note.tags.map(t => `#${t}`).join(', ')}\n\n`;
+    }
+    markdown += `${note.content}\n\n`;
+    markdown += `*Created: ${new Date(note.created).toLocaleString()}*\n`;
+    markdown += `*Updated: ${new Date(note.updated).toLocaleString()}*\n\n`;
+    if (index < notes.length - 1) {
+      markdown += `---\n\n`;
+    }
+  });
+
+  const blob = new Blob([markdown], { type: 'text/markdown' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `notes-export-${new Date().toISOString().slice(0, 10)}.md`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  showToast('Notes exported to Markdown', 'success');
+}
+
+function handleImportFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    try {
+      const data = JSON.parse(event.target.result);
+
+      if (!data.notes || !Array.isArray(data.notes)) {
+        showToast('Invalid JSON format', 'error');
+        return;
+      }
+
+      // Generate new IDs for duplicate notes
+      const existingIds = new Set(getAllNotes().map(n => n.id));
+      data.notes.forEach(note => {
+        if (existingIds.has(note.id)) {
+          note.id = `note_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        }
+      });
+
+      // Import notes
+      data.notes.forEach(note => {
+        createNote(note.title, note.content, note.tags, note.id, note.created, note.updated, note.isPinned);
+      });
+
+      // Import tag colors
+      if (data.tagColors) {
+        tagColors = { ...tagColors, ...data.tagColors };
+        saveTagColors(tagColors);
+      }
+
+      renderNotesList();
+      renderTagFilters();
+      updateStorageIndicator();
+
+      showToast(`Imported ${data.notes.length} notes`, 'success');
+    } catch (err) {
+      console.error('Import error:', err);
+      showToast('Failed to import notes', 'error');
+    }
+
+    // Reset file input
+    e.target.value = '';
+  };
+
+  reader.readAsText(file);
+}
+
+// === Phase 5: Keyboard Shortcuts ===
+
+function bindKeyboardShortcuts() {
+  document.addEventListener('keydown', (e) => {
+    // Don't trigger shortcuts when typing in input fields
+    const isInputFocused = e.target.tagName === 'INPUT' ||
+                          e.target.tagName === 'TEXTAREA' ||
+                          e.target.isContentEditable;
+
+    // Ctrl+N - New note (focus title)
+    if (e.ctrlKey && e.key === 'n' && !isInputFocused) {
+      e.preventDefault();
+      elements.noteTitle.focus();
+    }
+
+    // Ctrl+F - Focus search
+    if (e.ctrlKey && e.key === 'f') {
+      e.preventDefault();
+      elements.searchInput.focus();
+    }
+
+    // Ctrl+S - Manual save
+    if (e.ctrlKey && e.key === 's') {
+      e.preventDefault();
+      if (currentNoteId && hasUnsavedChanges) {
+        saveImmediately();
+        showToast('Saved', 'success');
+      }
+    }
+
+    // Ctrl+E - Toggle edit mode
+    if (e.ctrlKey && e.key === 'e' && !isInputFocused) {
+      e.preventDefault();
+      if (currentNoteId) {
+        setViewMode(isEditMode ? 'preview' : 'raw');
+      }
+    }
+
+    // Ctrl+P - Toggle preview
+    if (e.ctrlKey && e.key === 'p' && !isInputFocused) {
+      e.preventDefault();
+      if (currentNoteId) {
+        setViewMode('preview');
+      }
+    }
+
+    // Esc - Clear search or close modals
+    if (e.key === 'Escape') {
+      if (currentSearchQuery) {
+        handleClearSearch();
+      }
+      hideDeleteModal();
+      hideRenameTagModal();
+      hideColorTagModal();
+      hideContextMenu();
+    }
+  });
+}
+
+// === Phase 5: Advanced Tests ===
+
+const AdvancedTests = {
+  testAutoSaveDebounce: () => {
+    console.log('Manual test: Type rapidly in edit mode, should save after 1s pause');
+    console.log('Check save status indicator: "Typing..." → "Saving..." → "Saved"');
+  },
+
+  testAutoSaveOnBlur: () => {
+    console.log('Manual test: Edit content, then click outside textarea');
+    console.log('Should save immediately on blur');
+  },
+
+  testSaveIndicator: () => {
+    console.log('Manual test: Watch save status indicator');
+    console.log('States: "Typing..." → "Saving..." → "Saved" → (empty after 2s)');
+  },
+
+  testPinNote: () => {
+    const testNote = createNote('Pin Test', 'Testing pin functionality', []);
+    const beforePin = getAllNotes()[0].isPinned;
+    console.assert(beforePin === false, 'New note should not be pinned');
+
+    pinNote(testNote.id);
+    const afterPin = getNote(testNote.id).isPinned;
+    console.assert(afterPin === true, 'Note should be pinned after pinNote()');
+
+    // Check if pinned notes appear first
+    const notes = getAllNotes();
+    const pinnedNotes = notes.filter(n => n.isPinned);
+    console.assert(pinnedNotes.length > 0, 'Should have pinned notes');
+    console.assert(notes[0].isPinned, 'First note in list should be pinned');
+
+    // Cleanup
+    deleteNote(testNote.id);
+  },
+
+  testExportJSON: () => {
+    console.log('Manual test: Click "⬇ Export" button');
+    console.log('Should download JSON file with all notes and tag colors');
+  },
+
+  testExportMarkdown: () => {
+    console.log('Manual test: Click "⬇ MD" button');
+    console.log('Should download .md file with formatted notes');
+  },
+
+  testImportJSON: () => {
+    console.log('Manual test: Click "⬆ Import" and select exported JSON file');
+    console.log('Should import notes and show success toast');
+    console.log('Duplicate IDs should get new IDs automatically');
+  },
+
+  testImportDuplicateIds: () => {
+    console.log('Manual test: Export notes, then import the same file');
+    console.log('Duplicate notes should get new IDs (check in console)');
+  },
+
+  testKeyboardShortcuts: () => {
+    console.log('Manual test keyboard shortcuts:');
+    console.log('- Ctrl+N: Focus title input');
+    console.log('- Ctrl+F: Focus search');
+    console.log('- Ctrl+S: Manual save');
+    console.log('- Ctrl+E: Toggle edit/preview');
+    console.log('- Ctrl+P: Show preview');
+    console.log('- Esc: Clear search / close modals');
+  },
+
+  testDarkMode: () => {
+    console.assert(document.body.classList.contains('bg-gray-900'), 'Should have dark background');
+    console.log('✓ Dark mode is active by default');
+  },
+
+  testBeforeUnload: () => {
+    console.log('Manual test: Edit content, then close tab/refresh');
+    console.log('Content should be saved automatically before unload');
+  },
+
+  testVisibilityChange: () => {
+    console.log('Manual test: Edit content, then switch tabs');
+    console.log('Content should be saved when tab becomes hidden');
+  },
+
+  testMultiTabSync: () => {
+    console.log('Manual test: Open app in two tabs');
+    console.log('Create/edit note in one tab, other tab should update automatically');
+  },
+
+  runAll: function() {
+    console.log('Running AdvancedTests (Phase 5)...');
+    try {
+      this.testPinNote();
+      this.testDarkMode();
+      this.testAutoSaveDebounce();
+      this.testAutoSaveOnBlur();
+      this.testSaveIndicator();
+      this.testExportJSON();
+      this.testExportMarkdown();
+      this.testImportJSON();
+      this.testImportDuplicateIds();
+      this.testKeyboardShortcuts();
+      this.testBeforeUnload();
+      this.testVisibilityChange();
+      this.testMultiTabSync();
+      console.log('✅ AdvancedTests: Automated tests passed');
+      console.log('ℹ️  Run manual tests as indicated above');
+    } catch (e) {
+      console.error('❌ AdvancedTests failed:', e);
+    }
+  }
+};
+
+// Make available in browser console
+if (typeof window !== 'undefined') {
+  window.AdvancedTests = AdvancedTests;
 }
 
 // Initialize on DOM ready

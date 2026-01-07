@@ -16,18 +16,18 @@ function initNotes() {
   return notes;
 }
 
-// Create new note
-function createNote(title, content, tags = []) {
+// Create new note (Phase 5: supports import with optional parameters)
+function createNote(title, content, tags = [], id = null, created = null, updated = null, isPinned = false) {
   const now = new Date().toISOString();
 
   const note = {
-    id: generateId(),
+    id: id || generateId(),
     title: title.trim() || 'Untitled',
     content: content || '',
     tags: normalizeTags(tags),
-    created: now,
-    updated: now,
-    isPinned: false
+    created: created || now,
+    updated: updated || now,
+    isPinned: isPinned || false
   };
 
   notes.unshift(note); // Add to beginning

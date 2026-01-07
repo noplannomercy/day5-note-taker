@@ -18,7 +18,13 @@
   <header class="bg-gray-800 border-b border-gray-700 px-4 py-3">
     <div class="flex items-center justify-between">
       <h1 class="text-xl font-bold">Note Taker</h1>
-      <div id="storage-indicator" class="text-sm text-gray-400"></div>
+      <div class="flex items-center gap-3">
+        <button id="btn-export-json" class="text-sm text-gray-400 hover:text-white" title="Export to JSON">⬇ Export</button>
+        <button id="btn-export-md" class="text-sm text-gray-400 hover:text-white" title="Export to Markdown">⬇ MD</button>
+        <label for="import-file" class="text-sm text-gray-400 hover:text-white cursor-pointer" title="Import from JSON">⬆ Import</label>
+        <input type="file" id="import-file" accept=".json" class="hidden">
+        <div id="storage-indicator" class="text-sm text-gray-400"></div>
+      </div>
     </div>
   </header>
 
