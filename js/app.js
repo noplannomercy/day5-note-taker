@@ -16,13 +16,14 @@ import {
   formatRelativeTime
 } from './notes.js';
 import { renderMarkdown } from './markdown.js';
-import { searchNotes } from './search.js';
+import { searchNotes, sortNotes, highlightMatches } from './search.js';
 
 // State
 let currentNoteId = null;
 let isEditMode = false;
 let currentSearchQuery = '';
 let currentTagFilters = [];
+let currentSortBy = 'updated';  // Phase 4: Sort criteria
 
 // Phase 3: Tag System state
 let tagInputChips = [];              // 입력 중인 tag chips
@@ -40,6 +41,9 @@ const elements = {
   noteTags: document.getElementById('note-tags'),
   clearForm: document.getElementById('clear-form'),
   searchInput: document.getElementById('search-input'),
+  clearSearch: document.getElementById('clear-search'),
+  matchCount: document.getElementById('match-count'),
+  noteSort: document.getElementById('note-sort'),
   tagFilters: document.getElementById('tag-filters'),
   notesList: document.getElementById('notes-list'),
   emptyState: document.getElementById('empty-state'),
@@ -110,8 +114,10 @@ function bindEvents() {
   elements.noteForm.addEventListener('submit', handleCreateNote);
   elements.clearForm.addEventListener('click', handleClearForm);
 
-  // Search
-  elements.searchInput.addEventListener('input', handleSearch);
+  // Search (Phase 4: with debounce)
+  elements.searchInput.addEventListener('input', debounce(handleSearch, 300));
+  elements.clearSearch.addEventListener('click', handleClearSearch);
+  elements.noteSort.addEventListener('change', handleNoteSort);
 
   // Toolbar buttons
   elements.btnEdit.addEventListener('click', toggleEditMode);
@@ -198,10 +204,31 @@ function handleClearForm() {
   elements.noteTitle.focus();
 }
 
-// === Search Handler ===
+// === Search Handlers (Phase 4) ===
 
 function handleSearch() {
   currentSearchQuery = elements.searchInput.value;
+
+  // Show/hide clear button
+  if (currentSearchQuery) {
+    elements.clearSearch.classList.remove('hidden');
+  } else {
+    elements.clearSearch.classList.add('hidden');
+  }
+
+  renderNotesList();
+}
+
+function handleClearSearch() {
+  elements.searchInput.value = '';
+  currentSearchQuery = '';
+  elements.clearSearch.classList.add('hidden');
+  renderNotesList();
+  elements.searchInput.focus();
+}
+
+function handleNoteSort() {
+  currentSortBy = elements.noteSort.value;
   renderNotesList();
 }
 
@@ -212,6 +239,18 @@ function renderNotesList() {
 
   // Apply search and filters
   notes = searchNotes(notes, currentSearchQuery, currentTagFilters);
+
+  // Phase 4: Apply sorting
+  notes = sortNotes(notes, currentSortBy);
+
+  // Phase 4: Update match count
+  const totalNotes = getAllNotes().length;
+  const filteredCount = notes.length;
+  if (currentSearchQuery || currentTagFilters.length > 0) {
+    elements.matchCount.textContent = `${filteredCount} of ${totalNotes} notes`;
+  } else {
+    elements.matchCount.textContent = `${totalNotes} notes`;
+  }
 
   if (notes.length === 0) {
     elements.notesList.innerHTML = '';

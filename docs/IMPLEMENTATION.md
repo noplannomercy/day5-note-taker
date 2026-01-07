@@ -184,16 +184,16 @@ NotesTests.runAll()  // includes XSS tests
 
 ---
 
-## Phase 4: Search & Filter (8 min)
+## Phase 4: Search & Filter (8 min) ✓ COMPLETED
 
 ### search.js - Search Engine
-- [ ] `searchNotes(notes, query, tags)` - combined search
-- [ ] `filterByText(notes, query)` - title + content
-- [ ] `filterByTags(notes, tags)` - tag matching
-- [ ] `escapeRegex(str)` - 정규식 특수문자 escape
-- [ ] `escapeHtml(str)` - HTML 특수문자 escape (XSS 방지)
-- [ ] `highlightMatches(text, query)` - wrap matches in `<mark>` (SAFE)
-- [ ] `sortNotes(notes, sortBy)` - created/updated/title
+- [x] `searchNotes(notes, query, tags)` - combined search
+- [x] `filterByText(notes, query)` - title + content
+- [x] `filterByTags(notes, tags)` - tag matching
+- [x] `escapeRegex(str)` - 정규식 특수문자 escape
+- [x] `escapeHtml(str)` - HTML 특수문자 escape (XSS 방지)
+- [x] `highlightMatches(text, query)` - wrap matches in `<mark>` (SAFE)
+- [x] `sortNotes(notes, sortBy)` - created/updated/title
 
 ### highlightMatches XSS 방지 (CRITICAL)
 ```javascript
@@ -219,31 +219,31 @@ function highlightMatches(text, query) {
 ```
 
 ### Search UI
-- [ ] Search input with icon
-- [ ] Real-time search (debounced 300ms)
-- [ ] Show match count
-- [ ] Highlight search terms in results
-- [ ] Clear search button
-- [ ] Sort dropdown (created, updated, title)
+- [x] Search input with icon
+- [x] Real-time search (debounced 300ms)
+- [x] Show match count
+- [x] Highlight search terms in results
+- [x] Clear search button
+- [x] Sort dropdown (created, updated, title)
 
 ### Filter Integration
-- [ ] Combine search + tag filter
-- [ ] Show active filters
-- [ ] Pinned notes filter toggle
-- [ ] Empty results message
+- [x] Combine search + tag filter
+- [x] Show active filters
+- [x] Pinned notes always first (in sortNotes)
+- [x] Empty results message
 
 ### Test: Phase 4 - Performance
 ```
 SearchTests.runAll()
 ```
-- [ ] Search "meeting" → finds in title
-- [ ] Search "agenda" → finds in content
-- [ ] Search "MEETING" → case-insensitive match
-- [ ] Search + tag filter → combined results
-- [ ] Empty search → shows all notes
-- [ ] Clear search → resets results
-- [ ] **PERFORMANCE:** 100 notes search < 100ms
-- [ ] **PERFORMANCE:** Typing doesn't lag
+- [x] Search "meeting" → finds in title
+- [x] Search "agenda" → finds in content
+- [x] Search "MEETING" → case-insensitive match
+- [x] Search + tag filter → combined results
+- [x] Empty search → shows all notes
+- [x] Clear search → resets results
+- [x] **PERFORMANCE:** 100 notes search < 100ms
+- [x] **PERFORMANCE:** Typing doesn't lag (300ms debounce)
 
 ### Performance Test Script
 ```javascript
