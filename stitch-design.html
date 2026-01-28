@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Note Taker Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3dd6d1",
+                        "background-light": "#f6f8f8",
+                        "background-dark": "#1a1a1a",
+                        "card-dark": "#2a2a2a",
+                        "border-dark": "#333333",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-white min-h-screen font-display">
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-slate-200 dark:border-border-dark px-6 lg:px-12 py-4">
+<div class="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
+<!-- Logo Section -->
+<div class="flex items-center gap-3 shrink-0">
+<div class="bg-primary text-background-dark p-1.5 rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px]">description</span>
+</div>
+<h1 class="text-xl font-bold tracking-tight hidden sm:block">Note Taker</h1>
+</div>
+<!-- Search Bar Section -->
+<div class="flex-1 max-w-2xl px-4">
+<label class="relative block group">
+<span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400 group-focus-within:text-primary transition-colors">
+<span class="material-symbols-outlined">search</span>
+</span>
+<input class="w-full bg-slate-100 dark:bg-card-dark border-none focus:ring-2 focus:ring-primary/50 rounded-xl py-2.5 pl-11 pr-4 placeholder:text-slate-400 text-sm transition-all" placeholder="Search notes, tags, or content..." type="text"/>
+</label>
+</div>
+<!-- Action Icons Section -->
+<div class="flex items-center gap-2 shrink-0">
+<button class="p-2 hover:bg-slate-200 dark:hover:bg-border-dark rounded-lg transition-colors text-slate-600 dark:text-slate-300">
+<span class="material-symbols-outlined">filter_list</span>
+</button>
+<button class="p-2 hover:bg-slate-200 dark:hover:bg-border-dark rounded-lg transition-colors text-slate-600 dark:text-slate-300">
+<span class="material-symbols-outlined">sort_by_alpha</span>
+</button>
+<div class="h-8 w-px bg-slate-200 dark:bg-border-dark mx-1"></div>
+<button class="flex items-center gap-2 p-1 pl-1 pr-3 hover:bg-slate-200 dark:hover:bg-border-dark rounded-full transition-colors">
+<div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary overflow-hidden">
+<span class="material-symbols-outlined">account_circle</span>
+</div>
+<span class="text-sm font-medium hidden md:block">Alex Smith</span>
+</button>
+</div>
+</div>
+</header>
+<main class="max-w-[1440px] mx-auto p-6 lg:p-12">
+<!-- Tags Bar -->
+<div class="flex gap-3 mb-8 overflow-x-auto pb-2 scrollbar-hide">
+<button class="flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-xl bg-primary text-background-dark px-5 text-sm font-semibold">
+                All Notes
+            </button>
+<button class="flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20 px-4 text-sm font-medium hover:bg-blue-500/20 transition-colors">
+                #work
+            </button>
+<button class="flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 px-4 text-sm font-medium hover:bg-red-500/20 transition-colors">
+                #urgent
+            </button>
+<button class="flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 px-4 text-sm font-medium hover:bg-purple-500/20 transition-colors">
+                #ideas
+            </button>
+<button class="flex h-9 shrink-0 items-center justify-center gap-x-2 rounded-xl bg-slate-500/10 text-slate-400 border border-slate-500/20 px-4 text-sm font-medium hover:bg-slate-500/20 transition-colors">
+                #personal
+            </button>
+</div>
+<!-- Note Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+<!-- Note Card: Project Ideas -->
+<div class="group bg-white dark:bg-card-dark border border-slate-200 dark:border-border-dark rounded-xl p-5 flex flex-col justify-between hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-primary/5 cursor-pointer">
+<div>
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-tight">Project Ideas</h3>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-4 line-clamp-4">
+                        Explore new app features and brainstorm layout ideas. Consider adding a calendar view and integration with Slack. Brainstorm offline mode capabilities for the desktop client.
+                    </p>
+</div>
+<div>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-purple-500/20 text-purple-400 border border-purple-500/30">#ideas</span>
+</div>
+<div class="flex items-center justify-between text-xs text-slate-400">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">schedule</span>
+                            2 hours ago
+                        </div>
+<span class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-100 transition-opacity">open_in_full</span>
+</div>
+</div>
+</div>
+<!-- Note Card: Meeting Notes -->
+<div class="group bg-white dark:bg-card-dark border border-slate-200 dark:border-border-dark rounded-xl p-5 flex flex-col justify-between hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-primary/5 cursor-pointer">
+<div>
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-tight">Meeting Notes</h3>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-4 line-clamp-4">
+                        Review points from the sync-up regarding project timelines.
+                        - Q3 goals update
+                        - Resource allocation for the design phase
+                        - Feedback on the initial prototypes looks positive
+                    </p>
+</div>
+<div>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30">#work</span>
+</div>
+<div class="flex items-center justify-between text-xs text-slate-400">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">schedule</span>
+                            5 hours ago
+                        </div>
+<span class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-100 transition-opacity">open_in_full</span>
+</div>
+</div>
+</div>
+<!-- Note Card: Grocery List -->
+<div class="group bg-white dark:bg-card-dark border border-slate-200 dark:border-border-dark rounded-xl p-5 flex flex-col justify-between hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-primary/5 cursor-pointer">
+<div>
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-tight">Grocery List</h3>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-4 line-clamp-4">
+                        Milk, eggs, bread, and some fresh vegetables for dinner. Don't forget the organic honey and the laundry detergent. Check if we need more olive oil.
+                    </p>
+</div>
+<div>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-red-500/20 text-red-400 border border-red-500/30">#urgent</span>
+</div>
+<div class="flex items-center justify-between text-xs text-slate-400">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">schedule</span>
+                            Yesterday
+                        </div>
+<span class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-100 transition-opacity">open_in_full</span>
+</div>
+</div>
+</div>
+<!-- Note Card: Book Recommendations -->
+<div class="group bg-white dark:bg-card-dark border border-slate-200 dark:border-border-dark rounded-xl p-5 flex flex-col justify-between hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-primary/5 cursor-pointer">
+<div>
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-tight">Book Recommendations</h3>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-4 line-clamp-4">
+                        Check out 'Deep Work' by Cal Newport and 'Atomic Habits' by James Clear next month. Also look for 'The Design of Everyday Things' for better UI insights.
+                    </p>
+</div>
+<div>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-purple-500/20 text-purple-400 border border-purple-500/30">#ideas</span>
+</div>
+<div class="flex items-center justify-between text-xs text-slate-400">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">schedule</span>
+                            Oct 12
+                        </div>
+<span class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-100 transition-opacity">open_in_full</span>
+</div>
+</div>
+</div>
+<!-- Note Card: Travel Itinerary -->
+<div class="group bg-white dark:bg-card-dark border border-slate-200 dark:border-border-dark rounded-xl p-5 flex flex-col justify-between hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-primary/5 cursor-pointer">
+<div>
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-tight">Travel Itinerary</h3>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-4 line-clamp-4">
+                        Flight details for Tokyo and hotel booking confirmation. Need to check JR Pass eligibility and book the Shibuya Sky observatory tickets in advance.
+                    </p>
+</div>
+<div>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-slate-500/20 text-slate-400 border border-slate-500/30">#personal</span>
+</div>
+<div class="flex items-center justify-between text-xs text-slate-400">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">schedule</span>
+                            Oct 10
+                        </div>
+<span class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-100 transition-opacity">open_in_full</span>
+</div>
+</div>
+</div>
+<!-- Note Card: Code Snippets -->
+<div class="group bg-white dark:bg-card-dark border border-slate-200 dark:border-border-dark rounded-xl p-5 flex flex-col justify-between hover:border-primary/50 transition-all hover:shadow-lg hover:shadow-primary/5 cursor-pointer">
+<div>
+<div class="flex justify-between items-start mb-3">
+<h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors leading-tight">Code Snippets</h3>
+<span class="material-symbols-outlined text-slate-400 text-sm">more_vert</span>
+</div>
+<div class="bg-slate-900/50 dark:bg-black/30 rounded p-3 mb-4 font-mono text-[11px] text-primary/80 border border-primary/10">
+                        const theme = {<br/>
+                          bg: '#1a1a1a',<br/>
+                          primary: '#3dd6d1'<br/>
+                        };
+                    </div>
+</div>
+<div>
+<div class="flex flex-wrap gap-2 mb-4">
+<span class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30">#work</span>
+</div>
+<div class="flex items-center justify-between text-xs text-slate-400">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">schedule</span>
+                            Oct 08
+                        </div>
+<span class="material-symbols-outlined text-[18px] opacity-0 group-hover:opacity-100 transition-opacity">open_in_full</span>
+</div>
+</div>
+</div>
+<!-- Empty New Note Card -->
+<div class="border-2 border-dashed border-slate-200 dark:border-border-dark rounded-xl p-5 flex flex-col items-center justify-center gap-3 text-slate-400 hover:text-primary hover:border-primary/50 transition-all cursor-pointer min-h-[220px]">
+<span class="material-symbols-outlined text-3xl">add_circle</span>
+<span class="font-medium text-sm">Create New Note</span>
+</div>
+</div>
+</main>
+<!-- Floating Action Button -->
+<div class="fixed bottom-8 right-8 lg:bottom-12 lg:right-12 z-50">
+<button class="flex items-center justify-center w-14 h-14 bg-primary text-background-dark rounded-full shadow-xl shadow-primary/20 hover:scale-110 active:scale-95 transition-all">
+<span class="material-symbols-outlined text-[32px] font-bold">add</span>
+</button>
+</div>
+</body></html>
