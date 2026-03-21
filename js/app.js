@@ -411,6 +411,19 @@ function renderNotesList() {
 
   if (notes.length === 0) {
     elements.notesList.innerHTML = '';
+    const isFiltered = currentSearchQuery || currentTagFilters.length > 0;
+    const emptyBtn = elements.emptyState.querySelector('button');
+    const emptyIcon = elements.emptyState.querySelector('.material-symbols-outlined');
+    const emptyLabel = elements.emptyState.querySelector('span.text-sm');
+    if (isFiltered && totalNotes > 0) {
+      if (emptyBtn) emptyBtn.style.pointerEvents = 'none';
+      if (emptyIcon) emptyIcon.textContent = 'search_off';
+      if (emptyLabel) emptyLabel.textContent = 'No notes match your search';
+    } else {
+      if (emptyBtn) emptyBtn.style.pointerEvents = '';
+      if (emptyIcon) emptyIcon.textContent = 'add_circle';
+      if (emptyLabel) emptyLabel.textContent = 'Create your first note';
+    }
     elements.emptyState.classList.remove('hidden');
     return;
   }
